@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>중학 수학 시각화 마스터</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Pretendard:wght@400;600;800;900&display=swap');
+        
+        body {
+            font-family: 'Pretendard', sans-serif;
+            background-color: #0b0f19;
+        }
+        
+        .code-font {
+            font-family: 'Fira Code', monospace;
+        }
+        
+        /* 탭 전환 효과 */
+        .tab-content {
+            display: none;
+            opacity: 0;
+            transition: opacity 0.3s ease-in-out;
+        }
+        .tab-content.active {
+            display: block;
+            opacity: 1;
+        }
+        
+        /* 미세 글로우 데코레이션 */
+        .glowing-card {
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.05);
+            border: 1px solid rgba(99, 102, 241, 0.15);
+        }
+    </style>
+</head>
+<body class="text-slate-100 min-h-screen flex flex-col">
+
+    <!-- 네비게이션 헤더 -->
+    <header class="bg-slate-950/80 border-b border-slate-800/80 sticky top-0 z-50 backdrop-blur-md">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-col sm:flex-row justify-between items-center gap-3">
+            <div class="flex items-center gap-2.5">
+                <span class="text-2xl">📐</span>
+                <div>
+                    <h1 class="text-lg font-black text-white tracking-tight flex items-center gap-1.5">
+                        중학 수학 시각화 도우미 <span class="text-[10px] bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 px-1.5 py-0.5 rounded-full">Suite</span>
+                    </h1>
+                    <p class="text-[10px] text-slate-400">개념 이해를 돕는 직관적인 학습 시각화 툴</p>
+                </div>
+            </div>
+            <!-- 실시간 상단 미니 정보 패널 -->
+            <div class="text-[11px] text-slate-400 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-xl flex gap-4">
+                <span>📚 1학년: 소인수분해</span>
+                <span>📈 2학년: 일차함수, 연립방정식</span>
+                <span>✨ 3학년: 이차방정식</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 대시보드 레이아웃 -->
+    <main class="max-w-6xl w-full mx-auto p-4 flex-1 flex flex-col gap-6">
+        
+        <!-- 탭 전환 컨트롤 메뉴 -->
+        <div class="grid grid-cols-3 bg-slate-950 p-1.5 rounded-2xl border border-slate-800/80">
+            <button onclick="switchTab('grapher')" id="tab-btn-grapher" class="tab-btn py-3 text-xs sm:text-sm font-bold rounded-xl transition-all bg-indigo-600 text-white shadow-lg">
+                📈 함수 그래프 그리기
+            </button>
+            <button onclick="switchTab('solver')" id="tab-btn-solver" class="tab-btn py-3 text-xs sm:text-sm font-bold rounded-xl transition-all text-slate-400 hover:text-white">
+                📝 방정식 해결사 (과정 포함)
+            </button>
+            <button onclick="switchTab('tree')" id="tab-btn-tree" class="tab-btn py-3 text-xs sm:text-sm font-bold rounded-xl transition-all text-slate-400 hover:text-white">
+                🌳 소인수분해 분기 트리
+            </button>
+        </div>
+
+        <!-- ==================== [탭 1] 함수 그래프 시각화 ==================== -->
+        <div id="tab-grapher" class="tab-content active flex flex-col lg:flex-row gap-6">
+            
+            <!-- 왼쪽 제어 컨트롤 카드 -->
+            <div class="w-full lg:w-5/12 flex flex-col gap-4">
+                <div class="bg-slate-900 glowing-card rounded-2xl p-5 flex flex-col gap-4">
+                    <h2 class="text-base font-bold text-white flex items-center gap-1.5">
+                        <span>⚙️</span> 수식 제어 파라미터
+                    </h2>
+                    
+                    <!-- 식 모드 선택 -->
+                    <div class="grid grid-cols-2 gap-2 bg-slate-950 p-1 rounded-xl border border-slate-800">
+                        <button onclick="setGraphType('linear')" id="btn-gtype-linear" class="py-2 text-xs font-bold rounded-lg bg-slate-800 text-indigo-400 border border-indigo-500/30">
+                            일차함수 (y = ax + b)
+                        </button>
+                        <button onclick="setGraphType('quadratic')" id="btn-gtype-quadratic" class="py-2 text-xs font-bold rounded-lg text-slate-400 hover:text-white">
+                            이차함수 (y = ax² + bx + c)
+                        </button>
+                    </div>
+
+                    <!-- 슬라이더 그룹 -->
+                    <div class="space-y-4 pt-2">
+                        <!-- a 값 조절 -->
+                        <div>
+                            <div class="flex justify-between text-xs font-bold mb-1.5">
+                                <span class="text-rose-400">기울기 / 계수 (a)</span>
+                                <span id="val-a" class="code-font text-white bg-slate-950 px-2 py-0.5 rounded border border-slate-800">1.0</span>
+                            </div>
+                            <input type="range" id="slide-a" min="-5" max="5" step="0.1" value="1" oninput="updateGraphParams()" class="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-rose-500">
+                            <p class="text-[10px] text-slate-500 mt-1">a의 절댓값이 클수록 그래프가 y축에 가까워집니다.</p>
+                        </div>
+
+                        <!-- b 값 조절 -->
+                        <div>
+                            <div class="flex justify-between text-xs font-bold mb-1.5">
+                                <span id="label-b" class="text-emerald-400">y절편 / 계수 (b)</span>
+                                <span id="val-b" class="code-font text-white bg-slate-950 px-2 py-0.5 rounded border border-slate-800">0.0</span>
+                            </div>
+                            <input type="range" id="slide-b" min="-8" max="8" step="0.2" value="0" oninput="updateGraphParams()" class="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-emerald-500">
+                        </div>
+
+                        <!-- c 값 조절 (이차함수 전용) -->
+                        <div id="box-c" class="hidden">
+                            <div class="flex justify-between text-xs font-bold mb-1.5">
+                                <span class="text-amber-400">y절편 (c)</span>
+                                <span id="val-c" class="code-font text-white bg-slate-950 px-2 py-0.5 rounded border border-slate-800">0.0</span>
+                            </div>
+                            <input type="range" id="slide-c" min="-8" max="8" step="0.2" value="0" oninput="updateGraphParams()" class="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-amber-500">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 함수 분석/개념 매뉴얼 카드 -->
+                <div class="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5 space-y-3">
+                    <h3 class="text-xs font-bold text-indigo-400 uppercase tracking-widest">💡 실시간 그래프 개념 정리</h3>
+                    <div id="graph-analysis-text" class="text-xs text-slate-400 leading-relaxed space-y-2">
+                        <!-- 동적으로 바뀌는 가이드 텍스트 제공 -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 오른쪽 그래프 캔버스 카드 -->
+            <div class="flex-1 bg-slate-900 glowing-card rounded-2xl p-5 flex flex-col gap-4 min-h-[400px]">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-sm font-bold text-white flex items-center gap-1.5">
+                        <span>📊</span> 실시간 2D 평면 그래프
+                    </h2>
+                    <div id="formula-display" class="code-font text-xs font-black text-indigo-400 bg-slate-950 px-3 py-1 rounded-lg border border-indigo-500/20">
+                        y = 1.0x + 0.0
+                    </div>
+                </div>
+                <!-- 캔버스 구동 영역 -->
+                <div class="flex-1 bg-slate-950 rounded-xl relative overflow-hidden border border-slate-800/60 min-h-[350px]">
+                    <canvas id="graphCanvas" class="absolute inset-0 w-full h-full block"></canvas>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ==================== [탭 2] 방정식 단계별 해결사 ==================== -->
+        <div id="tab-solver" class="tab-content flex flex-col lg:flex-row gap-6">
+            
+            <!-- 왼쪽 식 입력 조절 패널 -->
+            <div class="w-full lg:w-5/12 flex flex-col gap-4">
+                <div class="bg-slate-900 glowing-card rounded-2xl p-5 flex flex-col gap-4">
+                    <h2 class="text-base font-bold text-white flex items-center gap-1.5">
+                        <span>⌨️</span> 미지수 계수 입력창
+                    </h2>
+
+                    <!-- 방정식 타입 선택 -->
+                    <div class="grid grid-cols-2 gap-2 bg-slate-950 p-1 rounded-xl border border-slate-800">
+                        <button onclick="setSolveType('simultaneous')" id="btn-stype-sim" class="py-2 text-xs font-bold rounded-lg bg-slate-800 text-indigo-400 border border-indigo-500/30">
+                            연립일차방정식
+                        </button>
+                        <button onclick="setSolveType('quadratic')" id="btn-stype-quad" class="py-2 text-xs font-bold rounded-lg text-slate-400 hover:text-white">
+                            이차방정식
+                        </button>
+                    </div>
+
+                    <!-- 1) 연립방정식 입력 폼 -->
+                    <div id="input-simultaneous" class="space-y-4">
+                        <p class="text-xs text-slate-400">아래 두 방정식의 해(x, y)를 찾습니다.</p>
+                        <!-- 식 1 -->
+                        <div class="bg-slate-950/80 p-3 rounded-xl border border-slate-850 space-y-2">
+                            <span class="text-[10px] text-rose-400 font-bold tracking-widest">식 ①</span>
+                            <div class="flex items-center gap-1.5 text-xs font-bold code-font text-slate-300">
+                                <input type="number" id="sim-a" value="2" class="w-14 bg-slate-900 border border-slate-750 p-2 rounded text-center focus:border-indigo-500 focus:outline-none">
+                                <span>x + </span>
+                                <input type="number" id="sim-b" value="1" class="w-14 bg-slate-900 border border-slate-750 p-2 rounded text-center focus:border-indigo-500 focus:outline-none">
+                                <span>y = </span>
+                                <input type="number" id="sim-c" value="8" class="w-14 bg-slate-900 border border-slate-750 p-2 rounded text-center focus:border-indigo-500 focus:outline-none">
+                            </div>
+                        </div>
+                        <!-- 식 2 -->
+                        <div class="bg-slate-950/80 p-3 rounded-xl border border-slate-850 space-y-2">
+                            <span class="text-[10px] text-emerald-400 font-bold tracking-widest">식 ②</span>
+                            <div class="flex items-center gap-1.5 text-xs font-bold code-font text-slate-300">
+                                <input type="number" id="sim-d" value="1" class="w-14 bg-slate-900 border border-slate-750 p-2 rounded text-center focus:border-indigo-500 focus:outline-none">
+                                <span>x - </span>
+                                <input type="number" id="sim-e" value="1" class="w-14 bg-slate-900 border border-slate-750 p-2 rounded text-center focus:border-indigo-500 focus:outline-none">
+                                <span>y = </span>
+                                <input type="number" id="sim-f" value="1" class="w-14 bg-slate-900 border border-slate-750 p-2 rounded text-center focus:border-indigo-500 focus:outline-none">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2) 이차방정식 입력 폼 -->
+                    <div id="input-quadratic" class="space-y-4 hidden">
+                        <p class="text-xs text-slate-400">ax² + bx + c = 0 형태의 방정식 해를 계산합니다.</p>
+                        <div class="bg-slate-950/80 p-4 rounded-xl border border-slate-850 flex justify-center">
+                            <div class="flex items-center gap-2 text-xs font-bold code-font text-slate-300">
+                                <input type="number" id="quad-a" value="1" class="w-14 bg-slate-900 border border-slate-750 p-2 rounded text-center focus:border-indigo-500 focus:outline-none">
+                                <span>x² + </span>
+                                <input type="number" id="quad-b" value="-5" class="w-14 bg-slate-900 border border-slate-750 p-2 rounded text-center focus:border-indigo-500 focus:outline-none">
+                                <span>x + </span>
+                                <input type="number" id="quad-c" value="6" class="w-14 bg-slate-900 border border-slate-750 p-2 rounded text-center focus:border-indigo-500 focus:outline-none">
+                                <span>= 0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 풀기 실행 버튼 -->
+                    <button onclick="solveEquation()" class="w-full py-4 bg-indigo-600 hover:bg-indigo-500 transition-colors text-white font-black rounded-xl text-sm shadow-md shadow-indigo-950">
+                        🧠 방정식 해결 및 풀이 과정 생성
+                    </button>
+                </div>
+            </div>
+
+            <!-- 오른쪽 단계별 출력 패널 -->
+            <div class="flex-1 bg-slate-900 glowing-card rounded-2xl p-5 flex flex-col gap-4">
+                <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                    <h2 class="text-sm font-bold text-white flex items-center gap-1.5">
+                        <span>📑</span> 단계별 풀이 시각화 리포트
+                    </h2>
+                    <span class="text-[10px] text-emerald-400 bg-emerald-500/10 px-2 py-0.5 border border-emerald-500/30 rounded">완벽 분석</span>
+                </div>
+                
+                <!-- 상세 분석 영역 -->
+                <div id="solver-output-box" class="flex-1 min-h-[300px] bg-slate-950 rounded-xl p-4 overflow-y-auto leading-relaxed text-sm text-slate-300 font-mono space-y-4">
+                    <div class="text-slate-500 text-center py-12">
+                        <p class="text-4xl mb-2">💡</p>
+                        <p class="text-xs">왼쪽 창에 계수를 입력한 뒤 '방정식 해결' 버튼을 누르면</p>
+                        <p class="text-xs mt-0.5">상세한 수학적 유도 및 풀이 전개가 여기에 그려집니다.</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ==================== [탭 3] 소인수분해 트리 ==================== -->
+        <div id="tab-tree" class="tab-content flex flex-col lg:flex-row gap-6">
+            
+            <!-- 왼쪽 수치 대입 및 가이드 카드 -->
+            <div class="w-full lg:w-5/12 flex flex-col gap-4">
+                <div class="bg-slate-900 glowing-card rounded-2xl p-5 flex flex-col gap-4">
+                    <h2 class="text-base font-bold text-white flex items-center gap-1.5">
+                        <span>🔑</span> 소인수분해 대상 입력
+                    </h2>
+                    <p class="text-xs text-slate-400">
+                        2 이상의 자연수를 입력하세요. (100 이하의 수를 권장합니다)
+                    </p>
+
+                    <div class="space-y-3">
+                        <input type="number" id="factor-num" value="24" min="2" max="500" class="w-full bg-slate-950 border border-slate-800 p-3 rounded-xl focus:border-indigo-500 focus:outline-none code-font font-bold text-indigo-400">
+                        <button onclick="buildFactorTree()" class="w-full py-4 bg-indigo-600 hover:bg-indigo-500 transition-colors text-white font-black rounded-xl text-sm shadow-md">
+                            🌲 소인수 나뭇가지 생성하기
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 학습 가이드 -->
+                <div class="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5 space-y-2.5">
+                    <h3 class="text-xs font-bold text-indigo-400 uppercase tracking-widest">📚 소인수분해 핵심 용어</h3>
+                    <div class="text-xs text-slate-400 leading-relaxed space-y-1.5">
+                        <p>• <strong>인수(Factor):</strong> 약수와 같은 의미입니다.</p>
+                        <p>• <strong>소수(Prime):</strong> 1과 자기 자신만을 약수로 가지는 수.</p>
+                        <p>• <strong>소인수(Prime Factor):</strong> 약수 중 소수인 수.</p>
+                        <p>• <strong>거듭제곱 표시:</strong> 같은 인수가 여러 번 나올 경우 지수 형태로 간결하게 나타냅니다.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 오른쪽 트리 다이어그램 시각화 판넬 -->
+            <div class="flex-1 bg-slate-900 glowing-card rounded-2xl p-5 flex flex-col gap-4">
+                <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                    <h2 class="text-sm font-bold text-white flex items-center gap-1.5">
+                        <span>🌳</span> 나뭇가지 시각화 및 결과
+                    </h2>
+                    <div id="factor-result" class="code-font text-xs font-bold text-rose-400 bg-rose-500/10 px-3 py-1 rounded-lg border border-rose-500/20">
+                        2³ × 3
+                    </div>
+                </div>
+
+                <!-- 트리 구조 동적 생성 컨테이너 -->
+                <div id="tree-canvas-container" class="flex-1 min-h-[350px] bg-slate-950 rounded-xl relative flex flex-col items-center justify-center p-6 border border-slate-800/60 overflow-auto">
+                    <!-- 동적 생성되는 SVG 트리가 이곳에 주입됩니다 -->
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- 커스텀 에러 토스트 (Alert 대용) -->
+    <div id="toast" class="fixed bottom-6 right-6 bg-slate-950 border border-rose-500/40 text-rose-300 text-xs px-4 py-3.5 rounded-xl shadow-2xl flex items-center gap-2.5 translate-y-20 opacity-0 pointer-events-none transition-all duration-300 z-50">
+        <span class="text-base">⚠️</span>
+        <span id="toast-message" class="font-bold">올바른 양수 값을 입력해 주세요!</span>
+    </div>
+
+    <!-- 푸터 -->
+    <footer class="bg-slate-950/40 border-t border-slate-900 py-4 mt-8">
+        <p class="text-center text-[10px] text-slate-500">📐 중학 수학 개념 시각화 학습용 유틸리티 앱 • 중학수학 프로그래밍 테마</p>
+    </footer>
+
+    <!-- 자바스크립트 학습 도구 작동부 -->
+    <script>
+        (() => {
+            // --- 자체 오디오 합성 엔진 (Web Audio API) ---
+            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            
+            function playNote(freq, type = 'sine', duration = 0.15, vol = 0.05) {
+                try {
+                    if (audioCtx.state === 'suspended') audioCtx.resume();
+                    
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                    
+                    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                    
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + duration);
+                } catch(e) {}
+            }
+
+            function playSuccess() {
+                playNote(523.25, 'sine', 0.1); // C5
+                setTimeout(() => playNote(659.25, 'sine', 0.15), 80); // E5
+            }
+
+            function playErr() {
+                playNote(220, 'sawtooth', 0.25, 0.08); // A3
+            }
+
+            // --- 경고 토스트 발송 ---
+            function showToast(msg) {
+                playErr();
+                const toast = document.getElementById('toast');
+                document.getElementById('toast-message').innerText = msg;
+                toast.classList.remove('translate-y-20', 'opacity-0', 'pointer-events-none');
+                
+                setTimeout(() => {
+                    toast.classList.add('translate-y-20', 'opacity-0', 'pointer-events-none');
+                }, 3000);
+            }
+
+            // --- 탭 컨트롤러 ---
+            window.switchTab = function(tabName) {
+                playNote(440, 'sine', 0.05, 0.03); // 짧은 버튼음
+                
+                // 모든 탭 컨텐츠 숨기기
+                document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+                // 모든 버튼 비활성화
+                document.querySelectorAll('.tab-btn').forEach(btn => {
+                    btn.className = "tab-btn py-3 text-xs sm:text-sm font-bold rounded-xl transition-all text-slate-400 hover:text-white";
+                });
+
+                // 활성화 처리
+                document.getElementById(`tab-${tabName}`).classList.add('active');
+                document.getElementById(`tab-btn-${tabName}`).className = "tab-btn py-3 text-xs sm:text-sm font-bold rounded-xl transition-all bg-indigo-600 text-white shadow-lg";
+
+                // 특정 탭 리사이즈 대응
+                if (tabName === 'grapher') {
+                    setTimeout(initCanvas, 50);
+                }
+            };
+
+            // ==================== [탭 1] 함수 그래프 엔진 ====================
+            let graphType = 'linear'; // linear or quadratic
+            const canvas = document.getElementById('graphCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            function initCanvas() {
+                canvas.width = canvas.parentElement.clientWidth;
+                canvas.height = canvas.parentElement.clientHeight;
+                drawGraph();
+            }
+            window.addEventListener('resize', () => {
+                if (document.getElementById('tab-grapher').classList.contains('active')) {
+                    initCanvas();
+                }
+            });
+
+            window.setGraphType = function(type) {
+                graphType = type;
+                playNote(500, 'sine', 0.08, 0.03);
+                
+                const btnLinear = document.getElementById('btn-gtype-linear');
+                const btnQuad = document.getElementById('btn-gtype-quadratic');
+                const boxC = document.getElementById('box-c');
+
+                if (type === 'linear') {
+                    btnLinear.className = "py-2 text-xs font-bold rounded-lg bg-slate-800 text-indigo-400 border border-indigo-500/30";
+                    btnQuad.className = "py-2 text-xs font-bold rounded-lg text-slate-400 hover:text-white";
+                    boxC.classList.add('hidden');
+                    document.getElementById('label-b').innerText = "y절편 (b)";
+                } else {
+                    btnLinear.className = "py-2 text-xs font-bold rounded-lg text-slate-400 hover:text-white";
+                    btnQuad.className = "py-2 text-xs font-bold rounded-lg bg-slate-800 text-indigo-400 border border-indigo-500/30";
+                    boxC.classList.remove('hidden');
+                    document.getElementById('label-b').innerText = "x항 계수 (b)";
+                }
+
+                updateGraphParams();
+            };
+
+            window.updateGraphParams = function() {
+                const aVal = parseFloat(document.getElementById('slide-a').value);
+                const bVal = parseFloat(document.getElementById('slide-b').value);
+                const cVal = parseFloat(document.getElementById('slide-c').value);
+
+                document.getElementById('val-a').innerText = aVal.toFixed(1);
+                document.getElementById('val-b').innerText = bVal.toFixed(1);
+                document.getElementById('val-c').innerText = cVal.toFixed(1);
+
+                // 식 갱신
+                const formulaDisplay = document.getElementById('formula-display');
+                if (graphType === 'linear') {
+                    const bSign = bVal >= 0 ? `+ ${bVal.toFixed(1)}` : `- ${Math.abs(bVal).toFixed(1)}`;
+                    formulaDisplay.innerText = `y = ${aVal.toFixed(1)}x ${bSign}`;
+                } else {
+                    const bSign = bVal >= 0 ? `+ ${bVal.toFixed(1)}` : `- ${Math.abs(bVal).toFixed(1)}`;
+                    const cSign = cVal >= 0 ? `+ ${cVal.toFixed(1)}` : `- ${Math.abs(cVal).toFixed(1)}`;
+                    formulaDisplay.innerText = `y = ${aVal.toFixed(1)}x² ${bSign}x ${cSign}`;
+                }
+
+                drawGraph();
+                generateGraphGuide(aVal, bVal, cVal);
+            };
+
+            // 평면 격자 및 좌표 곡선 그리기
+            function drawGraph() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                const w = canvas.width;
+                const h = canvas.height;
+                const originX = w / 2;
+                const originY = h / 2;
+                const scale = 25; // 1단위당 픽셀 간격
+
+                // 1. 그리드 선 그리기
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 1;
+                
+                // 세로 눈금선
+                for (let x = originX % scale; x < w; x += scale) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, 0);
+                    ctx.lineTo(x, h);
+                    ctx.stroke();
+                }
+                // 가로 눈금선
+                for (let y = originY % scale; y < h; y += scale) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, y);
+                    ctx.lineTo(w, y);
+                    ctx.stroke();
+                }
+
+                // 2. 기준 좌표축 (x축, y축)
+                ctx.strokeStyle = '#475569';
+                ctx.lineWidth = 2;
+                
+                // x축
+                ctx.beginPath();
+                ctx.moveTo(0, originY);
+                ctx.lineTo(w, originY);
+                ctx.stroke();
+                
+                // y축
+                ctx.beginPath();
+                ctx.moveTo(originX, 0);
+                ctx.lineTo(originX, h);
+                ctx.stroke();
+
+                // 원점 O 표시
+                ctx.fillStyle = '#64748b';
+                ctx.font = '9px Fira Code';
+                ctx.fillText('O', originX + 5, originY + 13);
+                ctx.fillText('x', w - 12, originY - 8);
+                ctx.fillText('y', originX + 8, 12);
+
+                // 3. 실제 함수 곡선 그리기
+                const a = parseFloat(document.getElementById('slide-a').value);
+                const b = parseFloat(document.getElementById('slide-b').value);
+                const c = parseFloat(document.getElementById('slide-c').value);
+
+                ctx.strokeStyle = graphType === 'linear' ? '#f43f5e' : '#ec4899';
+                ctx.lineWidth = 3.5;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.beginPath();
+
+                let first = true;
+                for (let pixelX = 0; pixelX < w; pixelX++) {
+                    const mathX = (pixelX - originX) / scale;
+                    let mathY = 0;
+
+                    if (graphType === 'linear') {
+                        mathY = a * mathX + b;
+                    } else {
+                        mathY = a * (mathX * mathX) + b * mathX + c;
+                    }
+
+                    const pixelY = originY - (mathY * scale);
+
+                    // 화면 범위 내에 있는 곡선만 매끄럽게 연결
+                    if (pixelY >= -20 && pixelY <= h + 20) {
+                        if (first) {
+                            ctx.moveTo(pixelX, pixelY);
+                            first = false;
+                        } else {
+                            ctx.lineTo(pixelX, pixelY);
+                        }
+                    } else {
+                        first = true; // 화면 밖을 벗어나면 선끊김 보정
+                    }
+                }
+                ctx.stroke();
+            }
+
+            // 그래프 특징을 실시간 해석해 주는 가이드 텍스트
+            function generateGraphGuide(a, b, c) {
+                const textArea = document.getElementById('graph-analysis-text');
+                let html = '';
+
+                if (graphType === 'linear') {
+                    const direction = a > 0 ? "오른쪽 위(↗)" : "오른쪽 아래(↘)";
+                    const quadrant = a > 0 ? (b >= 0 ? "제1, 2, 3사분면" : "제1, 3, 4사분면") : (b >= 0 ? "제1, 2, 4사분면" : "제2, 3, 4사분면");
+                    
+                    html = `
+                        <p>• <strong>기울기 a가 ${a > 0 ? '양수' : '음수'}(${a})이므로:</strong> 그래프의 모양은 ${direction}를 향하는 직선입니다.</p>
+                        <p>• <strong>y절편 b가 ${b >= 0 ? '양수' : '음수'}(${b})이므로:</strong> y축과 양의 부분(0, ${b})에서 만납니다.</p>
+                        <p>• <strong>지나는 사분면:</strong> 이 일차함수 그래프는 <strong>${quadrant}</strong>을 통과합니다.</p>
+                    `;
+                } else {
+                    const opening = a > 0 ? "아래로 볼록한" : "위로 볼록한";
+                    const vertexX = -b / (2 * a);
+                    const vertexY = a * (vertexX * vertexX) + b * vertexX + c;
+
+                    html = `
+                        <p>• <strong>최고차항 a가 ${a > 0 ? '양수' : '음수'}(${a})이므로:</strong> 포물선은 <strong>${opening}</strong> 형태가 됩니다.</p>
+                        <p>• <strong>꼭짓점의 위치:</strong> 꼭짓점의 좌표는 <strong>(${vertexX.toFixed(2)}, ${vertexY.toFixed(2)})</strong> 입니다.</p>
+                        <p>• <strong>y절편 c가 ${c >= 0 ? '양수' : '음수'}(${c})이므로:</strong> y축과의 교점은 (0, ${c}) 지점이 됩니다.</p>
+                    `;
+                }
+                textArea.innerHTML = html;
+            }
+
+            // ==================== [탭 2] 방정식 풀이 시스템 ====================
+            let solveType = 'simultaneous'; // simultaneous or quadratic
+
+            window.setSolveType = function(type) {
+                solveType = type;
+                playNote(500, 'sine', 0.08, 0.03);
+
+                const btnSim = document.getElementById('btn-stype-sim');
+                const btnQuad = document.getElementById('btn-stype-quad');
+                const inputSim = document.getElementById('input-simultaneous');
+                const inputQuad = document.getElementById('input-quadratic');
+
+                if (type === 'simultaneous') {
+                    btnSim.className = "py-2 text-xs font-bold rounded-lg bg-slate-800 text-indigo-400 border border-indigo-500/30";
+                    btnQuad.className = "py-2 text-xs font-bold rounded-lg text-slate-400 hover:text-white";
+                    inputSim.classList.remove('hidden');
+                    inputQuad.classList.add('hidden');
+                } else {
+                    btnSim.className = "py-2 text-xs font-bold rounded-lg text-slate-400 hover:text-white";
+                    btnQuad.className = "py-2 text-xs font-bold rounded-lg bg-slate-800 text-indigo-400 border border-indigo-500/30";
+                    inputSim.classList.add('hidden');
+                    inputQuad.classList.remove('hidden');
+                }
+            };
+
+            // 실시간 수학 방정식 계산기 메인 기어
+            window.solveEquation = function() {
+                const output = document.getElementById('solver-output-box');
+                output.innerHTML = '';
+
+                if (solveType === 'simultaneous') {
+                    // 연립일차방정식
+                    const a = parseFloat(document.getElementById('sim-a').value);
+                    const b = parseFloat(document.getElementById('sim-b').value);
+                    const c = parseFloat(document.getElementById('sim-c').value);
+                    const d = parseFloat(document.getElementById('sim-d').value);
+                    const e = parseFloat(document.getElementById('sim-e').value);
+                    const f = parseFloat(document.getElementById('sim-f').value);
+
+                    if (isNaN(a) || isNaN(b) || isNaN(c) || isNaN(d) || isNaN(e) || isNaN(f)) {
+                        showToast("비어 있는 미지수 계수가 있습니다!");
+                        return;
+                    }
+
+                    // 판별식 (AD - BC)
+                    const det = a * (-e) - b * d;
+
+                    let html = `<div class="space-y-4">`;
+                    html += `<div class="text-indigo-400 font-bold border-b border-slate-800 pb-2">📂 [가감법을 이용한 풀이]</div>`;
+                    html += `<div>주어진 식:<br>① ${a}x ${b >= 0 ? '+ ' + b : '- ' + Math.abs(b)}y = ${c}<br>② ${d}x ${e >= 0 ? '+ ' + e : '- ' + Math.abs(e)}y = ${f}</div>`;
+
+                    if (det === 0) {
+                        // 계수의 비율 점검
+                        if (a / d === b / e && a / d === c / f) {
+                            html += `<div class="text-rose-400 font-bold mt-2">➡️ 해가 무수히 많습니다. (두 일차방정식의 그래프가 일치함)</div>`;
+                        } else {
+                            html += `<div class="text-rose-400 font-bold mt-2">➡️ 해가 존재하지 않습니다. (두 일차방정식의 그래프가 평행함)</div>`;
+                        }
+                        playErr();
+                    } else {
+                        // x 소거법 과정 시뮬레이션
+                        html += `<div><span class="text-indigo-300 font-bold">[1단계] x의 계수를 맞추기 위한 식 변형</span><br>`;
+                        const lcmVal = Math.abs(a * d); // 단순 곱
+                        const mul1 = d;
+                        const mul2 = a;
+                        
+                        html += `• 식 ①에 ${mul1}을 곱합니다:<br> &nbsp;&nbsp;➡️ ${a * mul1}x ${b * mul1 >= 0 ? '+ ' + (b * mul1) : '- ' + Math.abs(b * mul1)}y = ${c * mul1}<br>`;
+                        html += `• 식 ②에 ${mul2}을 곱합니다:<br> &nbsp;&nbsp;➡️ ${d * mul2}x ${e * mul2 >= 0 ? '+ ' + (e * mul2) : '- ' + Math.abs(e * mul2)}y = ${f * mul2}</div>`;
+
+                        html += `<div><span class="text-indigo-300 font-bold">[2단계] 두 식을 빼서 y값 계산</span><br>`;
+                        const subY = (b * mul1) - (e * mul2);
+                        const subC = (c * mul1) - (f * mul2);
+                        html += `• 두 식의 x항 소거:<br> &nbsp;&nbsp;➡️ (${b * mul1}y) - (${e * mul2}y) = ${c * mul1} - ${f * mul2}<br>`;
+                        html += ` &nbsp;&nbsp;➡️ ${subY}y = ${subC}<br>`;
+                        
+                        const y = subC / subY;
+                        html += ` &nbsp;&nbsp;➡️ <strong class="text-emerald-400">y = ${y.toFixed(2)}</strong></div>`;
+
+                        html += `<div><span class="text-indigo-300 font-bold">[3단계] 구한 y를 식 ①에 대입하여 x값 도출</span><br>`;
+                        const subX = c - (b * y);
+                        html += `• ${a}x + (${b})*(${y.toFixed(2)}) = ${c}<br>`;
+                        html += `• ${a}x = ${c} - (${(b * y).toFixed(2)}) = ${subX.toFixed(2)}<br>`;
+                        
+                        const x = subX / a;
+                        html += `• <strong class="text-emerald-400">x = ${x.toFixed(2)}</strong></div>`;
+
+                        html += `<div class="bg-indigo-950/50 p-3 rounded-xl border border-indigo-500/20 text-center text-indigo-300 font-bold mt-4">`;
+                        html += `⭐ 최종 답: x = ${x.toFixed(2)}, y = ${y.toFixed(2)}</div>`;
+                        
+                        playSuccess();
+                    }
+
+                    html += `</div>`;
+                    output.innerHTML = html;
+
+                } else {
+                    // 이차방정식
+                    const a = parseFloat(document.getElementById('quad-a').value);
+                    const b = parseFloat(document.getElementById('quad-b').value);
+                    const c = parseFloat(document.getElementById('quad-c').value);
+
+                    if (isNaN(a) || isNaN(b) || isNaN(c)) {
+                        showToast("비어 있는 미지수 계수가 있습니다!");
+                        return;
+                    }
+
+                    if (a === 0) {
+                        showToast("이차방정식에서 x²의 계수 a는 0이 될 수 없습니다!");
+                        return;
+                    }
+
+                    let html = `<div class="space-y-4">`;
+                    html += `<div class="text-pink-400 font-bold border-b border-slate-800 pb-2">📂 [근의 공식을 이용한 풀이]</div>`;
+                    html += `<div>주어진 식:<br>${a}x² ${b >= 0 ? '+ ' + b : '- ' + Math.abs(b)}x ${c >= 0 ? '+ ' + c : '- ' + Math.abs(c)} = 0</div>`;
+
+                    // 판별식 D = b^2 - 4ac
+                    const D = (b * b) - (4 * a * c);
+                    html += `<div><span class="text-indigo-300 font-bold">[1단계] 판별식 (D = b² - 4ac) 계산</span><br>`;
+                    html += `• D = (${b})² - 4 * (${a}) * (${c})<br>`;
+                    html += `• D = ${b * b} - ${4 * a * c} = <strong class="text-amber-400">${D}</strong></div>`;
+
+                    if (D < 0) {
+                        html += `<div class="text-rose-400 font-bold">➡️ 판별식 D 가 음수(${D})이므로 중학교 수학 과정 범위에서는 '해(근)가 없다'가 정답입니다.</div>`;
+                        playErr();
+                    } else if (D === 0) {
+                        html += `<div><span class="text-indigo-300 font-bold">[2단계] 중근 계산</span><br>`;
+                        html += `• D 가 0이므로 이 방정식은 하나의 '중근'을 가집니다.<br>`;
+                        const root = -b / (2 * a);
+                        html += `• 공식: x = -b / 2a = -(${b}) / (2 * ${a})<br>`;
+                        html += `• <strong class="text-emerald-400">x = ${root.toFixed(2)} (중근)</strong></div>`;
+                        
+                        html += `<div class="bg-indigo-950/50 p-3 rounded-xl border border-indigo-500/20 text-center text-indigo-300 font-bold mt-4">`;
+                        html += `⭐ 최종 답: x = ${root.toFixed(2)} (중근)</div>`;
+                        playSuccess();
+                    } else {
+                        html += `<div><span class="text-indigo-300 font-bold">[2단계] 근의 공식 대입</span><br>`;
+                        html += `• 공식: x = (-b ± √D) / 2a<br>`;
+                        html += `• x = (-(${b}) ± √${D}) / (2 * ${a})<br>`;
+                        
+                        const rD = Math.sqrt(D);
+                        const r1 = (-b + rD) / (2 * a);
+                        const r2 = (-b - rD) / (2 * a);
+
+                        html += `• x = (${-b} + ${rD.toFixed(2)}) / ${2 * a} = <strong class="text-emerald-400">${r1.toFixed(2)}</strong><br>`;
+                        html += `• x = (${-b} - ${rD.toFixed(2)}) / ${2 * a} = <strong class="text-emerald-400">${r2.toFixed(2)}</strong></div>`;
+
+                        html += `<div class="bg-indigo-950/50 p-3 rounded-xl border border-indigo-500/20 text-center text-indigo-300 font-bold mt-4">`;
+                        html += `⭐ 최종 두 실근: x = ${r1.toFixed(2)} 또는 x = ${r2.toFixed(2)}</div>`;
+                        playSuccess();
+                    }
+
+                    html += `</div>`;
+                    output.innerHTML = html;
+                }
+            };
+
+            // ==================== [탭 3] 소인수분해 트리 엔진 ====================
+            window.buildFactorTree = function() {
+                const inputNum = parseInt(document.getElementById('factor-num').value);
+
+                if (isNaN(inputNum) || inputNum < 2) {
+                    showToast("2 이상의 양의 자연수를 입력해 주세요!");
+                    return;
+                }
+                if (inputNum > 999) {
+                    showToast("시각화를 위해 999 이하의 수로 조정해 주세요.");
+                    return;
+                }
+
+                playSuccess();
+
+                // 소인수분해 분할 경로 획득
+                const factors = [];
+                const steps = [];
+                let temp = inputNum;
+                
+                // 분기 트리 구조 객체 생성
+                const rootNode = createFactorTreeNode(temp);
+                
+                // 수학식 산출 (거듭제곱 포함)
+                const finalEquation = getFactorizationEquation(inputNum);
+                document.getElementById('factor-result').innerText = finalEquation;
+
+                // SVG 형태로 렌더링
+                renderTreeSVG(rootNode);
+            };
+
+            // 재귀적 소인수분해 트리 노드 빌드
+            function createFactorTreeNode(num) {
+                if (num < 2) return null;
+                
+                // 가장 작은 소인수 찾기
+                let divisor = 2;
+                while (num % divisor !== 0) {
+                    divisor++;
+                }
+
+                if (divisor === num) {
+                    // 더이상 쪼갤 수 없는 소수 리프 노드
+                    return { val: num, isPrime: true };
+                } else {
+                    const remaining = num / divisor;
+                    return {
+                        val: num,
+                        isPrime: false,
+                        left: { val: divisor, isPrime: true },
+                        right: createFactorTreeNode(remaining)
+                    };
+                }
+            }
+
+            // 소인수분해 수학식 문자열 도출 (예: 2³ × 3)
+            function getFactorizationEquation(num) {
+                let temp = num;
+                const counts = {};
+                
+                let divisor = 2;
+                while (temp > 1) {
+                    if (temp % divisor === 0) {
+                        counts[divisor] = (counts[divisor] || 0) + 1;
+                        temp /= divisor;
+                    } else {
+                        divisor++;
+                    }
+                }
+
+                const parts = [];
+                for (let prime in counts) {
+                    const power = counts[prime];
+                    if (power === 1) {
+                        parts.push(`${prime}`);
+                    } else {
+                        parts.push(`${prime}<sup>${power}</sup>`);
+                    }
+                }
+
+                return parts.join(' × ');
+            }
+
+            // SVG 트리 그리기
+            function renderTreeSVG(node) {
+                const container = document.getElementById('tree-canvas-container');
+                container.innerHTML = ''; // 초기화
+
+                const svgNS = "http://www.w3.org/2000/svg";
+                const svg = document.createElementNS(svgNS, "svg");
+                svg.setAttribute("width", "100%");
+                svg.setAttribute("height", "320");
+                svg.style.overflow = "visible";
+
+                const nodes = [];
+                const links = [];
+
+                // 트리 깊이 및 노드들의 화면 좌표 계산용 DFS
+                function traverse(node, depth, leftBoundary, rightBoundary, parentX, parentY) {
+                    if (!node) return;
+
+                    const x = (leftBoundary + rightBoundary) / 2;
+                    const y = 40 + depth * 65;
+
+                    nodes.push({ node, x, y });
+
+                    if (parentX !== undefined) {
+                        links.push({ x1: parentX, y1: parentY, x2: x, y2: y });
+                    }
+
+                    if (node.left && node.right) {
+                        // 자식 노드가 있으면 이등분 분기 처리
+                        traverse(node.left, depth + 1, leftBoundary, x, x, y);
+                        traverse(node.right, depth + 1, x, rightBoundary, x, y);
+                    }
+                }
+
+                // 캔버스 가로를 기준으로 트랙킹 시작
+                const w = container.clientWidth || 350;
+                traverse(rootNode = createFactorTreeNode(parseInt(document.getElementById('factor-num').value)), 0, 20, w - 20);
+
+                // 1. 선(링크) 그리기
+                links.forEach(l => {
+                    const line = document.createElementNS(svgNS, "line");
+                    line.setAttribute("x1", l.x1);
+                    line.setAttribute("y1", l.y1);
+                    line.setAttribute("x2", l.x2);
+                    line.setAttribute("y2", l.y2);
+                    line.setAttribute("stroke", "#475569");
+                    line.setAttribute("stroke-width", "2");
+                    svg.appendChild(line);
+                });
+
+                // 2. 동그란 노드 그리기
+                nodes.forEach(n => {
+                    // 원형 그룹
+                    const group = document.createElementNS(svgNS, "g");
+                    group.setAttribute("transform", `translate(${n.x}, ${n.y})`);
+
+                    const circle = document.createElementNS(svgNS, "circle");
+                    circle.setAttribute("r", "16");
+                    circle.setAttribute("fill", n.node.isPrime ? "#991b1b" : "#1e1b4b");
+                    circle.setAttribute("stroke", n.node.isPrime ? "#f43f5e" : "#4f46e5");
+                    circle.setAttribute("stroke-width", "2");
+                    group.appendChild(circle);
+
+                    const text = document.createElementNS(svgNS, "text");
+                    text.setAttribute("text-anchor", "middle");
+                    text.setAttribute("dy", "4");
+                    text.setAttribute("fill", "#ffffff");
+                    text.setAttribute("font-size", "11px");
+                    text.setAttribute("font-weight", "bold");
+                    text.textContent = n.node.val;
+                    group.appendChild(text);
+
+                    // 소수인 리프 노드에 작은 별 표식 달아주기
+                    if (n.node.isPrime) {
+                        const star = document.createElementNS(svgNS, "text");
+                        star.setAttribute("text-anchor", "middle");
+                        star.setAttribute("dy", "-18");
+                        star.setAttribute("fill", "#fbbf24");
+                        star.setAttribute("font-size", "9px");
+                        star.textContent = "소수⭐";
+                        group.appendChild(star);
+                    }
+
+                    svg.appendChild(group);
+                });
+
+                container.appendChild(svg);
+            }
+
+            // 최초 화면 실행 시 셋업 작동
+            window.onload = function() {
+                initCanvas();
+                updateGraphParams();
+                buildFactorTree();
+            };
+
+        })();
+    </script>
+</body>
+</html>
